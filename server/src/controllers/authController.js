@@ -29,8 +29,8 @@ export async function logInHandler(req, res) {
   try {
     const username = req.body.user_name;
     const password = req.body.user_password;
-    const accessToken = await logIn(username, password);
-    res.status(200).json({ accessToken });
+    const session = await logIn(username, password);
+    res.status(200).json(session);
   } catch (error) {
     console.error("Login failed:", error);
     let status;

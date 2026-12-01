@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import BasicRating from './Rating';
 import { API_URL } from '../api';
+import { getAuthHeaders } from '../authSession';
 
 export default function ReviewForm({ gameId, userId, existing, onSaved, onCancel }) {
     const [stars, setStars] = useState(existing ? existing.stars : 0);
@@ -24,7 +25,7 @@ export default function ReviewForm({ gameId, userId, existing, onSaved, onCancel
 
         const response = await fetch(url, {
             method: existing ? 'PUT' : 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({
                 game_id: Number(gameId),
                 user_id: Number(userId),

@@ -74,6 +74,25 @@
   color: var(--color-text-muted);
 }
 
+.profile-review-card .review-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.profile-review-card .review-actions button {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.profile-review-card .review-actions button:hover:not(:disabled) {
+  color: var(--color-accent);
+  background: none;
+}
+
 @media (max-width: 600px) {
   .profile { padding: 1rem; }
 }

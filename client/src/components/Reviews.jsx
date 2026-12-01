@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react';
 import ReviewCard from './ReviewCard';
 import ReviewForm from './ReviewForm';
 import { API_URL } from '../api';
+import {
+    AUTH_SESSION_CHANGED,
+    getAuthenticatedUserId,
+    getAuthenticatedRole,
+    getAuthHeaders,
+} from '../authSession';
 import './Reviews.css';
 
 export default function Reviews({ gameId }) {
@@ -9,7 +15,20 @@ export default function Reviews({ gameId }) {
     const [myReview, setMyReview] = useState(null);
     const [editing, setEditing] = useState(false);
     const [refresh, setRefresh] = useState(0);
-    const userId = localStorage.getItem('user_id');
+    const [userId, setUserId] = useState(getAuthenticatedUserId);
+    const [userRole, setUserRole] = useState(getAuthenticatedRole);
+    const [deleteError, setDeleteError] = useState('');
+    const [deletingReviewId, setDeletingReviewId] = useState(null);
+    const isAdmin = userRole === 'admin';
+
+    useEffect(() => {
+        const updateUser = () => {
+            setUserId(getAuthenticatedUserId());
+            setUserRole(getAuthenticatedRole());
+        };
+        window.addEventListener(AUTH_SESSION_CHANGED, updateUser);
+        return () => window.removeEventListener(AUTH_SESSION_CHANGED, updateUser);
+    }, []);
 
     useEffect(() => {
         const fetchReviews = async () => {
@@ -60,19 +79,45 @@ export default function Reviews({ gameId }) {
 
     const reload = () => {
         setEditing(false);
-        setRefresh(refresh + 1);
+        setDeleteError('');
+        setRefresh((currentRefresh) => currentRefresh + 1);
     };
 
-    const handleDelete = async () => {
-        await fetch(`${API_URL}/reviews/${gameId}/${userId}`, {
-            method: 'DELETE',
-        });
-        reload();
+    const handleDelete = async (review) => {
+        if (
+            !userId ||
+            (!isAdmin && Number(userId) !== Number(review.user_id)) ||
+            deletingReviewId !== null
+        ) {
+            return;
+        }
+
+        setDeleteError('');
+        setDeletingReviewId(review.user_id);
+        try {
+            const response = await fetch(
+                `${API_URL}/reviews/${review.game_id}/${review.user_id}`,
+                {
+                method: 'DELETE',
+                headers: getAuthHeaders(),
+                },
+            );
+            if (!response.ok) {
+                setDeleteError('Could not delete this review. Please try again.');
+                return;
+            }
+            reload();
+        } catch {
+            setDeleteError('Could not delete this review. Please try again.');
+        } finally {
+            setDeletingReviewId(null);
+        }
     };
 
     return (
         <section className="reviews">
             <h2>Reviews</h2>
+            {deleteError && <p className="review-error" role="alert">{deleteError}</p>}
 
             {!userId && <p className="reviews-empty">Log in to leave a review.</p>}
 
@@ -96,13 +141,18 @@ export default function Reviews({ gameId }) {
                         <ReviewCard
                             review={myReview}
                             onEdit={() => setEditing(true)}
-                            onDelete={handleDelete}
+                            onDelete={() => handleDelete(myReview)}
+                            deleting={deletingReviewId === myReview.user_id}
                         />
                     )}
                     {reviews.map((review) => (
                         <ReviewCard
                             key={`${review.game_id}-${review.user_id}`}
                             review={review}
+                            onDelete={
+                                isAdmin ? () => handleDelete(review) : undefined
+                            }
+                            deleting={deletingReviewId === review.user_id}
                         />
                     ))}
                 </ul>
