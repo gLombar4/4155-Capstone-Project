@@ -30,7 +30,7 @@ router.post(
 );
 
 router.put("/:gameId/:userId", 
-    authenticteUser,
+    authenticateUser,
     authorizeReviewOwner,
     reviewController.updateReviewHandler
 );
