@@ -4,6 +4,7 @@ import { API_URL } from "../api";
 import logo from "../assets/logo.png";
 import Footer from "../components/footer";
 import Header from "../components/header";
+import { AUTH_SESSION_CHANGED } from "../authSession";
 import "./Auth.css";
 
 export default function Login() {
@@ -47,6 +48,10 @@ export default function Login() {
 
       localStorage.setItem("accessToken", data.accessToken);
       localStorage.setItem("user_name", username);
+      if (data.user_id) {
+        localStorage.setItem("user_id", String(data.user_id));
+      }
+      window.dispatchEvent(new Event(AUTH_SESSION_CHANGED));
       navigate("/");
     } catch {
       setError("Could not connect to the server. Please try again.");

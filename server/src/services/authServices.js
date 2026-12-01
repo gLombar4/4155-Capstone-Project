@@ -41,6 +41,5 @@ export async function logIn(username, password) {
     }
 
     const accessToken = jwt.sign({id: user.user_id, role: user.role }, JWT_SECRET, {expiresIn: JWT_EXPIRES_IN });
-
-    return accessToken;
+    return { accessToken, user_id: user.user_id };
 }

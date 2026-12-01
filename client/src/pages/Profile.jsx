@@ -5,7 +5,14 @@ import Header from "../components/header";
 import Footer from "../components/footer";
 import ProfileHeader from "../components/ProfileHeader";
 import ProfileReviewCard from "../components/ProfileReviewCard";
+import {
+  AUTH_SESSION_CHANGED,
+  getAuthenticatedUserId,
+  getAuthenticatedRole,
+  getAuthHeaders,
+} from "../authSession";
 import "./Profile.css";
+import "../components/Reviews.css";
 
 export default function Profile() {
   const { username } = useParams();
@@ -13,6 +20,24 @@ export default function Profile() {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [authenticatedUserId, setAuthenticatedUserId] = useState(
+    getAuthenticatedUserId
+  );
+  const [authenticatedRole, setAuthenticatedRole] = useState(
+    getAuthenticatedRole
+  );
+  const [refresh, setRefresh] = useState(0);
+  const [deleteError, setDeleteError] = useState("");
+  const [deletingReviewId, setDeletingReviewId] = useState(null);
+
+  useEffect(() => {
+    const updateUser = () => {
+      setAuthenticatedUserId(getAuthenticatedUserId());
+      setAuthenticatedRole(getAuthenticatedRole());
+    };
+    window.addEventListener(AUTH_SESSION_CHANGED, updateUser);
+    return () => window.removeEventListener(AUTH_SESSION_CHANGED, updateUser);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -22,6 +47,7 @@ export default function Profile() {
       setProfile(null);
       setReviews([]);
       setError("");
+      setDeleteError("");
 
       try {
         const profileResponse = await fetch(
@@ -105,7 +131,38 @@ export default function Profile() {
     return () => {
       cancelled = true;
     };
-  }, [username]);
+  }, [username, refresh]);
+
+  const canEditReviews =
+    authenticatedUserId !== null &&
+    Number(profile?.user_id) === authenticatedUserId;
+  const canDeleteReviews =
+    canEditReviews || authenticatedRole === "admin";
+
+  const handleDeleteReview = async (review) => {
+    if (!canDeleteReviews || deletingReviewId !== null) return;
+
+    setDeleteError("");
+    setDeletingReviewId(review.game_id);
+    try {
+      const response = await fetch(
+        `${API_URL}/reviews/${review.game_id}/${review.user_id}`,
+        {
+          method: "DELETE",
+          headers: getAuthHeaders(),
+        }
+      );
+      if (!response.ok) {
+        setDeleteError("Could not delete this review. Please try again.");
+        return;
+      }
+      setRefresh((currentRefresh) => currentRefresh + 1);
+    } catch {
+      setDeleteError("Could not delete this review. Please try again.");
+    } finally {
+      setDeletingReviewId(null);
+    }
+  };
 
   return (
     <>
@@ -123,6 +180,11 @@ export default function Profile() {
             />
             <section className="profile-reviews">
               <h2>Reviews</h2>
+              {deleteError && (
+                <p className="review-error" role="alert">
+                  {deleteError}
+                </p>
+              )}
               <ul className="profile-review-list">
                 {reviews.map(({ review, game, cover }) => (
                   <ProfileReviewCard
@@ -130,6 +192,11 @@ export default function Profile() {
                     review={review}
                     game={game}
                     cover={cover}
+                    canEdit={canEditReviews}
+                    canDelete={canDeleteReviews}
+                    deleting={deletingReviewId === review.game_id}
+                    onDelete={() => handleDeleteReview(review)}
+                    onSaved={() => setRefresh((currentRefresh) => currentRefresh + 1)}
                   />
                 ))}
               </ul>

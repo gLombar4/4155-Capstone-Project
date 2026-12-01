@@ -1,7 +1,7 @@
 import Rating from '@mui/material/Rating';
 import { Link } from 'react-router-dom';
 
-export default function ReviewCard({ review, onEdit, onDelete }) {
+export default function ReviewCard({ review, onEdit, onDelete, deleting = false }) {
     // Reviewer link
     let reviewAuthor;
     if (review.user_name) {
@@ -34,10 +34,16 @@ export default function ReviewCard({ review, onEdit, onDelete }) {
                 <span className="review-date">
                     {new Date(review.created_at).toLocaleDateString()}
                 </span>
-                {onEdit && (
+                {(onEdit || onDelete) && (
                     <div className="review-actions">
-                        <button type="button" onClick={onEdit}>Edit</button>
-                        <button type="button" onClick={onDelete}>Delete</button>
+                        {onEdit && (
+                            <button type="button" onClick={onEdit}>Edit</button>
+                        )}
+                        {onDelete && (
+                            <button type="button" onClick={onDelete} disabled={deleting}>
+                                {deleting ? 'Deleting...' : 'Delete'}
+                            </button>
+                        )}
                     </div>
                 )}
             </div>
